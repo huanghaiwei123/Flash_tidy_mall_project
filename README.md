@@ -7,7 +7,7 @@
 - **基础**：Java 8、Spring Boot 2.7.18、Maven 多模块
 - **数据与缓存**：MySQL + MyBatis-Plus 3.5.5（逻辑删除）、Redis（Lettuce + Redisson）、Caffeine 本地缓存、Elasticsearch 7.17 商品搜索
 - **异步与消息**：RabbitMQ（publisher confirm、消费者失败重试）
-- **安全**：JWT 拦截器 + BCrypt 密码加密，自研验证码 Spring Boot Starter
+- **安全**：JWT 拦截器 + BCrypt 密码加密，使用github开源验证码依赖构建 Spring Boot Starter
 - **工程化**：Knife4j 接口文档、Actuator + Prometheus 监控、支付宝沙箱支付、Ollama 本地模型智能助手
 
 ## 模块结构
