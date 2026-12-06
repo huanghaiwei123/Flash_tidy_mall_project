@@ -16,7 +16,7 @@
 - 从根目录用 `.\mvnw.cmd install` 构建全部（reactor 会先构建 `captcha-spring-boot-starter`，再构建依赖它（版本 `0.0.1-SNAPSHOT`）的 `flash-mall`）。
 - 快速编译检查：`.\mvnw.cmd -q -DskipTests package`。
 - 应用入口：`com.gdou.FlashTidyMallProjectApplication`，端口 8080，Knife4j 文档在 `/doc.html`。
-- 唯一的测试是 `@SpringBootTest` 的上下文加载测试。它需要可用的 MySQL（`localhost:3306/flash_mall`，root/123456）、位于 `192.168.147.131` 的 Redis + RabbitMQ，以及 Elasticsearch——没有这些服务应用无法启动。没有纯单元测试；验证改动 = 编译 + 对着整个技术栈运行。
+- 唯一的测试是 `@SpringBootTest` 的上下文加载测试。它需要可用的 MySQL（`localhost:3306/flash_mall`，口令由 `DB_PASSWORD` 环境变量提供）、位于 `192.168.147.131` 的 Redis + RabbitMQ，以及 Elasticsearch——没有这些服务应用无法启动。没有纯单元测试；验证改动 = 编译 + 对着整个技术栈运行。
 - 数据库脚本：`src/main/resources/sql/mall.sql`（库 `flash_mall`，13 张表；注意 `order` 是保留字），另有 `insert_data.sql` 和 `seckill_demo.sql`。
 
 ## 约定

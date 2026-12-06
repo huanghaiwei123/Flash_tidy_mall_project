@@ -53,8 +53,9 @@
 1. 使用 JDK 8；本机若为高版本 JDK，`mvnw` 编译可能失败。
 2. MySQL 执行 `src/main/resources/sql/mall.sql` 与 `insert_data.sql`。
 3. 准备 Redis、RabbitMQ、Elasticsearch；地址可通过 `REDIS_HOST` / `RABBITMQ_HOST` 等环境变量覆盖。
-4. 根目录执行 `.\mvnw.cmd install`（先构建内部 starter，再构建主应用）。
-5. 启动 `com.gdou.FlashTidyMallProjectApplication`，端口 8080，接口文档 `/doc.html`，监控端点在 8081 端口。
+4. 仓库不保存任何密钥或口令，启动前必须设置 6 个环境变量：`DB_PASSWORD`、`RABBITMQ_PASSWORD`、`JWT_SECRET`、`ALIPAY_APP_ID`、`ALIPAY_PRIVATE_KEY`、`ALIPAY_PUBLIC_KEY`；缺失时应用会因占位符无法解析而启动失败。
+5. 根目录执行 `.\mvnw.cmd install`（先构建内部 starter，再构建主应用）。
+6. 启动 `com.gdou.FlashTidyMallProjectApplication`，端口 8080，接口文档 `/doc.html`，监控端点在 8081 端口。
 
 ## 已知限制
 
