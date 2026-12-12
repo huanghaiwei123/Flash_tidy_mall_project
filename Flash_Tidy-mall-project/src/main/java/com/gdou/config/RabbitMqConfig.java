@@ -182,6 +182,10 @@ public class RabbitMqConfig  {
         RabbitTemplate rabbitTemplate = new RabbitTemplate();
         rabbitTemplate.setConnectionFactory(connectionFactory);
         rabbitTemplate.setMessageConverter(messageConverter);
+        // 手动 new 的模板不会走 Spring Boot 自动配置的 RabbitTemplateConfigurer，
+        // application.yml 里的 publisher-returns 对它不生效，必须显式开启 mandatory，
+        // 否则 routingKey 匹配不到队列时 broker 会静默丢弃消息，ReturnCallback 永远不会触发。
+        rabbitTemplate.setMandatory(true);
         //        消息发送到交换机的确认回调
         rabbitTemplate.setConfirmCallback((correlationData, ack, cause) -> {
             if(correlationData==null){
