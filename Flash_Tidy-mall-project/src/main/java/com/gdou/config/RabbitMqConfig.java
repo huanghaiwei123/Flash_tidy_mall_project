@@ -1,6 +1,9 @@
 package com.gdou.config;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gdou.constant.MqConstant;
 import com.gdou.mapper.MqMessageLogMapper;
 import com.gdou.pojo.entity.MqMessageLog;
@@ -28,6 +31,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 public class RabbitMqConfig  {
     @Autowired
     private MqMessageLogMapper mqMessageLogMapper;
+    @Autowired
+    private ObjectMapper objectMapper;
     /**
      * 订单交易处理交换机
      * @return
@@ -190,19 +195,46 @@ public class RabbitMqConfig  {
                 return;
             }
             if (ack) {
-                mqMessageLog.setStatus(1);  //消息发送成功
+                // 条件更新：仅当 status=0（待发送）时才置为 1。
+                // 若 returnCallback 已因路由失败把状态标记为 2，这里不能覆盖，否则补偿任务扫不到。
+                LambdaUpdateWrapper<MqMessageLog> successWrapper = new LambdaUpdateWrapper<>();
+                successWrapper.eq(MqMessageLog::getId, mqMessageLog.getId())
+                        .eq(MqMessageLog::getStatus, 0)
+                        .set(MqMessageLog::getStatus, 1)
+                        .set(MqMessageLog::getUpdateTime, new Date());
+                mqMessageLogMapper.update(successWrapper);
                 log.info("消息发送成功，messageId={}",correlationData!=null?correlationData.getId():"null");
             }else{
                 mqMessageLog.setStatus(2);
-                log.info("消息发送失败，messageId={}，cause={}",correlationData!=null?correlationData.getId():"null",cause);
+                log.warn("消息发送失败（broker 未确认），messageId={}，cause={}",correlationData!=null?correlationData.getId():"null",cause);
+                mqMessageLog.setUpdateTime(new Date());
+                mqMessageLogMapper.updateById(mqMessageLog);
             }
-            mqMessageLog.setUpdateTime(new Date());
-            mqMessageLogMapper.updateById(mqMessageLog);
         });
 
 //        消息路由不到队列时的回调，指的是交换机存在但是routingKey不存在的时候
+//        注意：这种场景 broker 仍会给 confirm 回调返回 ack=true，所以必须在这里主动把状态标记为失败，
+//        否则消息会被 confirm 误判为发送成功（status=1），补偿任务扫不到，消息静默丢失。
         rabbitTemplate.setReturnCallback((message, replyCode, replyText, exchange, routingKey) -> {
-            log.info("消息路由失败，message={},replyCode={},replyText={},exchange={},routingKey={}",message,replyCode,replyText,exchange,routingKey);
+            log.warn("消息路由失败，replyCode={},replyText={},exchange={},routingKey={}",replyCode,replyText,exchange,routingKey);
+            try {
+                // messageId 随消息体序列化（Jackson2JsonMessageConverter），从 body 解析用于对号入座
+                JsonNode body = objectMapper.readTree(message.getBody());
+                JsonNode idNode = body.get("messageId");
+                if (idNode == null || idNode.asText().isEmpty()) {
+                    log.warn("路由失败的消息体中无 messageId，无法更新消息表状态");
+                    return;
+                }
+                String messageId = idNode.asText();
+                LambdaUpdateWrapper<MqMessageLog> failWrapper = new LambdaUpdateWrapper<>();
+                failWrapper.eq(MqMessageLog::getMessageId, messageId)
+                        .set(MqMessageLog::getStatus, 2)
+                        .set(MqMessageLog::getUpdateTime, new Date());
+                mqMessageLogMapper.update(failWrapper);
+                log.warn("路由失败消息已标记为待补偿，messageId={}", messageId);
+            } catch (Exception e) {
+                log.error("解析路由失败消息体异常，cause={}", e.getMessage());
+            }
         });
         return rabbitTemplate;
     }
